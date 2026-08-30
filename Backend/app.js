@@ -19,11 +19,21 @@ const { getMyTickets } = require("./controllers/myTickets.js");
 
 const app = express();
 app.use(express.json());
+const path = require("path");
+const dist = path.join(__dirname, "../Frontend/dist");
+
+app.use((req, res, next) => {
+    const isPageNav = req.method === "GET" && (req.headers.accept || "").includes("text/html");
+    if (isPageNav && ["/home", "/my-tickets", "/saved", "/seller/dashboard"].includes(req.path)) {
+        return res.sendFile(path.join(dist, "index.html"));
+    }
+    next();
+});
+
+app.use(express.static(dist));
 
  connectDB();
-app.get("/",(req,res)=>{
-    res.send("welcomme");
-})
+
 
 app.post("/register", registerUser)
 app.post("/login", loginUser)
@@ -63,5 +73,8 @@ app.get("/my-tickets", authMiddleware, getMyTickets);
 app.get("/saved", authMiddleware, getSaved);
 app.post("/saved/toggle", authMiddleware, toggleSave);
 
-
+app.use((req, res, next) => {
+    if (req.method !== "GET") return res.status(404).json({ message: "Not found" });
+    res.sendFile(path.join(dist, "index.html"));
+});
 module.exports = app; 
